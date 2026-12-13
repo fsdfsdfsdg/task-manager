@@ -91,6 +91,7 @@ router.delete('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Задача не найдена.' });
     }
 
+    await exportTasksToCsv();
     res.status(204).send();
   } catch (error) {
     next(error);
