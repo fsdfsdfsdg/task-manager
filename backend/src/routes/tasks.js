@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../db');
+const exportTasksToCsv = require('../services/exportCsv');
 
 const router = express.Router();
 const ALLOWED_STATUSES = new Set(['new', 'in_progress', 'done']);
@@ -36,6 +37,7 @@ router.post('/', async (req, res, next) => {
       [title, description]
     );
 
+    await exportTasksToCsv();
     res.status(201).json(result.rows[0]);
   } catch (error) {
     next(error);
