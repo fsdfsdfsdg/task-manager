@@ -71,6 +71,7 @@ router.put('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Задача не найдена.' });
     }
 
+    await exportTasksToCsv();
     res.json(result.rows[0]);
   } catch (error) {
     next(error);
