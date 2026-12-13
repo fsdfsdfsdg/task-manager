@@ -8,7 +8,8 @@
 - просмотр списка задач и даты создания;
 - изменение статуса: `new`, `in_progress`, `done`;
 - удаление задачи;
-- экспорт всех задач из PostgreSQL в CSV.
+- автоматическое обновление CSV-файла после создания задачи, изменения статуса или удаления;
+- ручной экспорт всех задач из PostgreSQL с помощью Python.
 
 ## Структура проекта
 
@@ -30,7 +31,7 @@ task-manager/
 ## 1. Клонирование проекта
 
 ```bash
-git clone <URL_ВАШЕГО_GITHUB_РЕПОЗИТОРИЯ>
+git clone https://github.com/fsdfsdfsdg/task-manager.git
 cd task-manager
 ```
 
@@ -77,6 +78,8 @@ npm run dev
 ```
 
 API будет доступно по адресу `http://localhost:5000`. Проверить соединение с базой можно по адресу `http://localhost:5000/health`.
+
+Для запуска автоматических тестов backend выполните `npm test` в каталоге `backend`.
 
 ## 4. Настройка и запуск frontend
 
@@ -128,7 +131,7 @@ pip install -r requirements.txt
 python export_tasks.py
 ```
 
-После успешного выполнения файл `python/tasks_export.csv` появится в каталоге `python`. Он открывается в Excel и других программах для работы с таблицами.
+После успешного выполнения файл `python/tasks_export.csv` появится в каталоге `python`. Он открывается в Excel и других программах для работы с таблицами. Кроме того, backend автоматически перезаписывает этот CSV после создания, изменения статуса или удаления задачи.
 
 ## REST API
 
@@ -142,6 +145,10 @@ python export_tasks.py
 | `DELETE` | `/tasks/:id` | Удалить задачу | — |
 
 Допустимые значения `status`: `new`, `in_progress`, `done`. Новая задача автоматически получает статус `new`, а поле `created_at` заполняется базой данных.
+
+### Автоматическое обновление CSV
+
+После успешного создания задачи (`POST`), изменения её статуса (`PUT`) или удаления (`DELETE`) backend формирует актуальный список задач и обновляет `python/tasks_export.csv`. Экспорт записывается во временный файл и затем атомарно заменяет предыдущий CSV. Ошибка экспорта записывается в журнал backend и не отменяет успешно выполненную операцию с задачей.
 
 Пример создания задачи через curl:
 
@@ -160,7 +167,7 @@ git init
 git add .
 git commit -m "Initial Task Manager project"
 git branch -M main
-git remote add origin <URL_ВАШЕГО_GITHUB_РЕПОЗИТОРИЯ>
+git remote add origin https://github.com/fsdfsdfsdg/task-manager.git
 git push -u origin main
 ```
 
@@ -170,4 +177,5 @@ git push -u origin main
 
 - Для простоты приложение использует CORS без ограничения origin. Для публичного развёртывания настройте разрешённые домены, HTTPS и хранение секретов.
 - Перед запуском backend таблица `tasks` должна быть создана в PostgreSQL.
-- CSV-файл генерируется заново при каждом запуске `export_tasks.py`.
+- CSV-файл можно обновить вручную через `python export_tasks.py`; backend также обновляет его после операций с задачами.
+- Если `tasks_export.csv` открыт в Excel и файл заблокирован, закройте его, чтобы экспорт мог заменить файл.
