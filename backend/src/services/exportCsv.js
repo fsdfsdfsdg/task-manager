@@ -1,20 +1,13 @@
 const fs = require('fs/promises');
 const path = require('path');
 const pool = require('../db');
+const { serializeCsv } = require('./csv');
 
 // Keep the CSV beside the Python export script so both workflows use one file.
 const OUTPUT_FILE = path.resolve(__dirname, '../../../python/tasks_export.csv');
 
 // Serialize exports so concurrent task updates cannot overwrite one another.
 let exportQueue = Promise.resolve();
-
-function csvValue(value) {
-  if (value === null || value === undefined) return '';
-
-  const text = value instanceof Date ? value.toISOString() : String(value);
-  const escaped = text.replace(/"/g, '""');
-  return /[",\r\n]/.test(escaped) ? `"${escaped}"` : escaped;
-}
 
 async function writeTasksCsv() {
   const result = await pool.query(
@@ -24,10 +17,7 @@ async function writeTasksCsv() {
   );
 
   const columns = ['id', 'title', 'description', 'status', 'created_at'];
-  const lines = [
-    columns.join(','),
-    ...result.rows.map((row) => columns.map((column) => csvValue(row[column])).join(',')),
-  ];
+  const csvContent = serializeCsv(result.rows, columns);
 
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
 
@@ -35,7 +25,7 @@ async function writeTasksCsv() {
   // The BOM helps Microsoft Excel recognize UTF-8, including Cyrillic text.
   const temporaryFile = `${OUTPUT_FILE}.${process.pid}.${Date.now()}.tmp`;
   try {
-    await fs.writeFile(temporaryFile, `\uFEFF${lines.join('\r\n')}\r\n`, 'utf8');
+    await fs.writeFile(temporaryFile, csvContent, 'utf8');
     await fs.rename(temporaryFile, OUTPUT_FILE);
     console.log(`CSV export updated: ${result.rows.length} task(s) -> ${OUTPUT_FILE}`);
   } catch (error) {
